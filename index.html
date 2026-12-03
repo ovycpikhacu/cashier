@@ -68,6 +68,65 @@
     font-size: .95rem; max-width: 90vw; opacity: 0; pointer-events: none; transition: opacity .2s;
   }
   #toast.show { opacity: 1; }
+  .sale-layout { display: grid; gap: 16px; grid-template-columns: 1fr 300px; align-items: start; }
+  .sale-right { position: sticky; top: 76px; }
+  .sale-right .actions { flex-direction: column; margin-top: 0; }
+  .searchbox { position: relative; }
+  .prodinfo { margin: 6px 2px 12px; font-size: .85rem; color: var(--muted); }
+  .results {
+    position: absolute; z-index: 4; left: 0; right: 0; top: 52px; max-height: 50vh; overflow: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  }
+  .results button {
+    display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px;
+    min-height: 52px; padding: 8px 14px; text-align: left; font: inherit; color: var(--fg);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line);
+  }
+  .results button:last-child { border-bottom: 0; }
+  .results .p { font-weight: 600; white-space: nowrap; }
+  .results .none, .results .more { padding: 12px 14px; color: var(--muted); font-size: .92rem; }
+  .scanmsg { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--bad); border-radius: 10px; color: var(--bad); }
+  .cart { list-style: none; margin: 0; padding: 0; }
+  .line {
+    display: grid; gap: 8px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line);
+    grid-template-columns: 1fr auto auto auto; grid-template-areas: "info qty sum del";
+  }
+  .line .info { grid-area: info; min-width: 0; }
+  .line .info b { display: block; font-weight: 600; }
+  .line .info span { color: var(--muted); font-size: .88rem; }
+  .qty { grid-area: qty; display: flex; align-items: center; gap: 4px; }
+  .sum { grid-area: sum; min-width: 96px; text-align: right; font-weight: 600; }
+  .del { grid-area: del; }
+  .qty button, .del {
+    width: 44px; height: 44px; font: inherit; font-size: 1.2rem; border-radius: 10px;
+    border: 1px solid var(--line); background: transparent; color: var(--fg);
+  }
+  .del { border-color: transparent; color: var(--muted); }
+  .qty input { width: 58px; min-height: 44px; padding: 0; text-align: center; }
+  .flash { animation: flash .7s ease-out; }
+  @keyframes flash { from { background: color-mix(in srgb, var(--ok) 25%, transparent); } to { background: transparent; } }
+  .empty { color: var(--muted); text-align: center; padding: 48px 0; }
+  .totalbox { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .totalbox .lbl { display: block; color: var(--muted); font-size: .9rem; }
+  .totalbox b { display: block; font-size: 2rem; line-height: 1.2; }
+  @media (max-width: 820px) {
+    .sale-layout { grid-template-columns: 1fr; }
+    #sale { padding-bottom: 100px; }
+    .sale-right {
+      position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 6; background: var(--bg);
+      border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+    }
+    .sale-right .totalbox { margin: 0; padding: 0; border: 0; background: transparent; }
+    .sale-right .totalbox b { font-size: 1.5rem; }
+    .sale-right .actions { flex-direction: row; flex-wrap: nowrap; }
+    .sale-right .actions button { flex: 0 0 auto; min-width: 84px; }
+    #toast { bottom: 110px; }
+  }
+  @media (max-width: 520px) {
+    .line { grid-template-columns: 1fr auto auto; grid-template-areas: "info info info" "qty sum del"; }
+    .sum { min-width: 0; }
+  }
 </style>
 </head>
 <body>
@@ -81,16 +140,28 @@
 
   <main>
     <section id="sale">
-      <div class="card">
-        <h2>Products on this device</h2>
-        <p class="stat" id="count">0</p>
-        <p class="muted" id="updated">Not loaded yet. Open Settings and tap Refresh products.</p>
-      </div>
-      <div class="card">
-        <h2>Barcode lookup test</h2>
-        <p class="muted">Type or paste a barcode to check that your product list works. The sale screen comes in the next stage.</p>
-        <input id="lookup" inputmode="numeric" autocomplete="off" placeholder="Barcode">
-        <div id="lookupResult" class="result" hidden></div>
+      <div class="sale-layout">
+        <div class="sale-left">
+          <div class="searchbox">
+            <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search product name or type a barcode">
+            <div id="results" class="results" hidden></div>
+          </div>
+          <p id="prodInfo" class="prodinfo"></p>
+          <div id="scanMsg" class="scanmsg" role="alert" hidden></div>
+          <ul id="cart" class="cart"></ul>
+          <p id="empty" class="empty">Scan a barcode or search a product name to start the sale.</p>
+        </div>
+        <aside class="sale-right">
+          <div class="totalbox">
+            <span class="lbl">Total</span>
+            <b id="total">Rp0</b>
+            <span id="itemCount" class="muted">0 items</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="main" id="payBtn" disabled>Pay</button>
+            <button type="button" class="ghost" id="clearBtn" disabled>Clear</button>
+          </div>
+        </aside>
       </div>
     </section>
 
