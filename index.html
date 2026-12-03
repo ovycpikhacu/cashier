@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cashier</title>
+<style>
+  :root {
+    --bg: #fafaf9; --card: #ffffff; --fg: #1c1c1a; --muted: #6b6b66; --line: #deded8;
+    --btn: #1c1c1a; --btn-fg: #fafaf9; --ok: #0a7a33; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --card: #1e1e1c; --fg: #ececE8; --muted: #9a9a93; --line: #2e2e2b;
+      --btn: #ececE8; --btn-fg: #161615; --ok: #4cd27a; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; }
+  nav { display: flex; gap: 6px; }
+  nav button {
+    min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-weight: 600;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+  }
+  nav button.on { background: var(--btn); color: var(--btn-fg); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 1rem; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
+  label { display: block; margin: 14px 0 6px; font-size: .9rem; color: var(--muted); }
+  input {
+    width: 100%; min-height: 48px; padding: 0 12px; font: inherit; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  }
+  .grid { display: grid; gap: 0 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .with-btn { display: flex; gap: 8px; }
+  .with-btn button { flex: 0 0 auto; }
+  button.main {
+    min-height: 50px; padding: 0 18px; font: inherit; font-weight: 600; border-radius: 10px;
+    border: 1px solid var(--btn); background: var(--btn); color: var(--btn-fg);
+  }
+  button.ghost {
+    min-height: 48px; padding: 0 14px; font: inherit; border-radius: 10px;
+    border: 1px solid var(--line); background: transparent; color: var(--fg);
+  }
+  button:disabled { opacity: .4; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .actions button { flex: 1 1 150px; }
+  .status { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: .95rem; }
+  .status.ok { border-color: var(--ok); } .status.bad { border-color: var(--bad); }
+  .stat { font-size: 1.6rem; font-weight: 700; margin: 0; }
+  .result { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .result b { display: block; font-size: 1.1rem; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    background: var(--btn); color: var(--btn-fg); padding: 10px 16px; border-radius: 10px;
+    font-size: .95rem; max-width: 90vw; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <h1 id="shopTitle">Cashier</h1>
+    <nav>
+      <button type="button" data-go="sale" class="on">Sale</button>
+      <button type="button" data-go="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="sale">
+      <div class="card">
+        <h2>Products on this device</h2>
+        <p class="stat" id="count">0</p>
+        <p class="muted" id="updated">Not loaded yet. Open Settings and tap Refresh products.</p>
+      </div>
+      <div class="card">
+        <h2>Barcode lookup test</h2>
+        <p class="muted">Type or paste a barcode to check that your product list works. The sale screen comes in the next stage.</p>
+        <input id="lookup" inputmode="numeric" autocomplete="off" placeholder="Barcode">
+        <div id="lookupResult" class="result" hidden></div>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <div class="card">
+        <h2>GitHub data</h2>
+        <p class="muted">Your products load from this private repository. The token stays on this device only.</p>
+        <div class="grid">
+          <div><label for="owner">GitHub username</label><input id="owner" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div><label for="repo">Data repository</label><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        </div>
+        <label for="token">Access token</label>
+        <div class="with-btn">
+          <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_...">
+          <button type="button" class="ghost" id="showToken">Show</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Shop and receipt</h2>
+        <div class="grid">
+          <div><label for="shop">Shop name</label><input id="shop" autocomplete="off"></div>
+          <div><label for="device">Device letter (A to Z)</label><input id="device" maxlength="1" autocomplete="off" autocapitalize="characters"></div>
+        </div>
+        <label for="footer">Receipt footer</label>
+        <input id="footer" autocomplete="off">
+      </div>
+
+      <div class="actions">
+        <button type="button" class="main" id="save">Save settings</button>
+        <button type="button" class="ghost" id="refresh">Refresh products</button>
+      </div>
+      <div id="status" class="status" hidden></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
